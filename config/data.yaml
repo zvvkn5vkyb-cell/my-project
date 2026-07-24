@@ -1,0 +1,57 @@
+# quantfolio data-layer configuration.
+# Declared inception dates are provisional entries to be verified against the
+# empirical availability table (reports/availability.*.csv); the table, not
+# this file, is authoritative for simulation eligibility.
+
+universe:
+  - {ticker: SPY, role: risk, declared_inception: 1993-01-22}
+  - {ticker: QQQ, role: risk, declared_inception: 1999-03-10}
+  - {ticker: IWM, role: risk, declared_inception: 2000-05-22}
+  - {ticker: EFA, role: risk, declared_inception: 2001-08-14}
+  - {ticker: EEM, role: risk, declared_inception: 2003-04-07}
+  - {ticker: TLT, role: risk, declared_inception: 2002-07-22}
+  - {ticker: IEF, role: risk, declared_inception: 2002-07-22}
+  - {ticker: GLD, role: risk, declared_inception: 2004-11-18}
+  - {ticker: DBC, role: risk, declared_inception: 2006-02-03}
+  - {ticker: VNQ, role: risk, declared_inception: 2004-09-23}
+  - {ticker: BIL, role: defensive, declared_inception: 2007-05-25}
+
+providers:
+  canonical: yahoo      # candidate; empirical selection documented in DECISIONS.md D1
+  cross_check: stooq
+  request_timeout_s: 30.0
+  max_retries: 4
+  backoff_base_s: 2.0
+
+samples:
+  dev_end: 2016-12-31
+  val_end: 2021-12-31
+  oos_start: 2022-01-01   # untouched; gated (see gate.py)
+
+oos_access:
+  enabled: false
+  reason: ""
+
+calendar:
+  exchange: XNYS
+  timezone: America/New_York
+
+validation:
+  stale_close_run: 7
+  extreme_return_warn: 0.20
+  extreme_return_error: 0.45
+  max_dividend_yield: 0.20
+  adjustment_identity_tol: 0.0005
+  max_missing_sessions: 0
+  recon_daily_tol: 0.0025
+  recon_max_breach_frac: 0.005
+  recon_hard_cap: 0.02
+  inception_tolerance_days: 10
+
+logging:
+  level: INFO
+  fmt: console
+
+cache_dir: data/snapshots
+reports_dir: reports
+random_seed: 20260724
