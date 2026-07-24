@@ -15,7 +15,8 @@ Status: OPEN until a control is implemented *and tested*.
 | M6 | H | Cost model too optimistic | 2x/4x cost stress required for acceptance (A4) | OPEN |
 | M7 | H | Backtest engine bug producing plausible-looking numbers | Synthetic hand-computed test suite; buy-and-hold replication identity; accounting property tests | OPEN |
 | M8 | M | Regime dependence mistaken for skill (bond bull 2004–2021 flatters TLT/IEF defense) | Subperiod + regime slicing; rising-rate stress noted; OOS period (2022→) is the counter-regime | OPEN |
-| M9 | M | Free data sources revise or break | Dual-source reconciliation, immutable snapshots, tolerance alarms (D1) | OPEN |
+| M9 | M | Free data sources revise or break | Dual-source reconciliation, immutable snapshots, tolerance alarms (D1) | CONTROL BUILT (reconcile harness tested on fixtures; live run pending B1) |
+| M10 | H | Execution environment egress IP blocked by free vendors (Yahoo 429, Stooq JS challenge) — live reconciliation impossible from this container | Retry scheduling; escalate to owner with keyed-provider or owner-network-fetch options; never circumvent anti-bot controls | OPEN (B1 in PROJECT_STATE.md) |
 
 ## Operational (paper/live phases)
 

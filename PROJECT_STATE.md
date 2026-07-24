@@ -1,39 +1,101 @@
 # PROJECT_STATE
 
-Last updated: 2026-07-24 — end of **Phase 0 (Charter & Planning)**
+Last updated: 2026-07-24 — end of **Phase 1 (data infrastructure)** — code
+complete and green; one live-data blocker outstanding (B1, below).
 
-## Work completed
-- Repository inspected: empty repo, branch `claude/systematic-trading-platform-lhnqmt`,
-  uv 0.8.17 available (system Python 3.11; uv will provision 3.12).
-- `RESEARCH_CHARTER.md`: objective, universe, formal hypotheses H1–H3 with
-  falsifiable predictions, benchmarks/baselines, data & execution assumptions,
-  locked sample partition (dev→2016 / val 2017–2021 / untouched OOS 2022→),
-  anti-overfitting protocol, acceptance criteria A1–A9 and rejection triggers R1–R5.
-- `docs/ARCHITECTURE.md`: src-based package layout, module map for all 14
-  required subsystems, design rules (one code path, explicit time semantics,
-  immutable snapshots, fail-closed, config-over-code).
-- `docs/IMPLEMENTATION_PLAN.md`: Phases 0–7 with exit gates; parameter research
-  blocked until data + engine test gates pass.
-- `DECISIONS.md`: D1–D10 open decisions with recommended defaults and
-  consequences; D11–D12 decided (tooling; sample partition).
-- `RISKS.md`: methodological (M1–M9), operational (O1–O8), and economic
-  (E1–E4) failure modes with planned controls.
-- `EXPERIMENTS.csv`: append-only registry schema with trial-counting field for
-  deflated-Sharpe accounting.
+## Project history
 
-## Tests passed / failed
-- No code exists yet; no tests run. (Nothing claimed as tested.)
+- **Phase 0** (2026-07-24): charter, hypotheses, architecture, staged plan,
+  decision/risk registers, experiment-registry schema. PR #1.
+- **Phase 1** (2026-07-24): owner amendments to D1–D10 incorporated
+  (DECISIONS.md rewritten; D13 accounting methodology and D14 benchmark
+  definitions added). Research data infrastructure implemented per below.
+
+## Work completed (Phase 1)
+
+- **Environment:** Python 3.12.11 via uv, `uv.lock` pinned; ruff (lint+format,
+  clean); mypy strict on `src/` (clean); pytest + coverage; structlog;
+  GitHub Actions CI (`.github/workflows/ci.yml`) running format/lint/type/
+  tests/coverage/import-smoke on push and PR, actions pinned to stable majors.
+- **Config** (`config.py`, `config/data.yaml`): pydantic-validated universe,
+  providers, cache dir, sample boundaries, execution timezone, trading
+  calendar, validation tolerances, seeds, logging, OOS access permissions;
+  deterministic config hashing.
+- **OOS gate** (`gate.py`): ordinary commands cannot fetch or load data on/
+  after 2022-01-01; dual authorization (config flag with written reason AND
+  `QUANTFOLIO_ALLOW_OOS` token) required; enforced at fetch-request AND
+  frame-load level; tested including both single-control refusal paths.
+- **Provider interface** (`providers/`): vendor-neutral `DailyBars` contract
+  (raw OHLCV, adjusted where available, dividends, splits, retrieval
+  timestamp, request metadata, timezone handling, adjustment mode); Yahoo
+  direct chart-API adapter (raw+adjusted+events) and Stooq CSV adapter
+  (fully-adjusted cross-check); retry with exponential backoff; a failed
+  symbol fails the whole fetch (no silent partial data).
+- **Immutable snapshots** (`snapshots/store.py`): content-addressed IDs from
+  canonical serialization; manifest with provider, symbols, requested/actual
+  ranges, retrieval timestamp, file hashes, row counts, schema, timezone,
+  adjustment mode, missing-session and corporate-action summaries, validation
+  status, config hash, code version; identical refetch reuses, conflicting
+  content raises, load verifies hashes.
+- **Validation** (`validation/checks.py`): schema, monotonic/unique dates,
+  OHLC relations, nonnegative prices/volume, missing sessions vs XNYS
+  calendar, zero-volume, stale prices, extreme returns classified against
+  corporate actions (not blanket-rejected), split consistency, dividend
+  plausibility, adjusted-vs-raw total-return identity (catches double-counted
+  and dropped distributions), inception verification.
+- **Reconciliation** (`validation/reconcile.py`): cross-provider total-return
+  comparison with per-day tolerance, breach-fraction and hard-cap criteria;
+  machine-readable JSON + human-readable text reports; symbol-on-one-side is
+  itself a failure.
+- **Eligibility** (`eligibility.py`): verified availability table (first raw/
+  adjusted/dividend/volume dates, gaps, declared inception, simulation
+  eligibility date); pre-inception trading prohibition.
+- **CLI** (`cli.py`): `quantfolio fetch | validate | reconcile |
+  inspect-snapshot | availability`; nonzero exit on material failure.
+
+## Tests
+
+- **89 deterministic tests, all passing**; coverage 95% of `src/quantfolio`.
+  Live-provider tests are marked `integration` and excluded from CI.
+- Covered as required: deterministic snapshot hashing; snapshot immutability
+  (read-only modes + hash-verified loads + tamper detection); duplicate-date
+  and non-monotonic-date rejection; missing-session detection; stale-price
+  detection; bad-OHLC detection; split handling (consistent pass, inconsistent
+  error); dividend handling; dividend double-count detection AND
+  dropped-dividend detection; provider timezone normalization; dynamic asset
+  eligibility; pre-inception prohibition; OOS gate (clamp, truncate, dual
+  authorization, CLI-level "provider never even asked for OOS dates");
+  cross-provider discrepancy failure (hard cap + breach fraction + one-sided
+  symbol); retry/backoff behavior; no-silent-partial-data; configuration
+  hashing; CLI failure codes; Stooq challenge-page rejection; Yahoo error
+  payload rejection.
+- **No strategy backtests were run.** No profitability conclusions exist.
 
 ## Decisions made
-- D11 (Python 3.12 via uv, ruff/mypy/pytest), D12 (sample partition locked
-  before any data download). D1–D10 defaulted pending owner review.
 
-## Open risks (top)
-- M5 survivorship-by-universe-choice is only mitigable, not removable.
-- M2 adjusted-price point-in-time semantics needs careful Phase 1 design.
-- Free data sources (D1) are acceptable for research only.
+- D1–D10 DECIDED as amended by owner (see DECISIONS.md); D13 accounting
+  methodology; D14 exact benchmark definitions.
+
+## Open risks / blockers
+
+- **B1 (BLOCKER, exit gate):** both live providers are unreachable from this
+  execution environment's egress IP (Yahoo HTTP 429 on query1+query2; Stooq
+  serves a JS browser-verification challenge instead of CSV). The live
+  11-symbol fetch → validate → reconcile → availability-table run has NOT
+  happened; provider agreement is NOT claimed. Details in
+  docs/DATA_SOURCES.md. Retry is scheduled; if the block persists, options
+  are: run fetch from the owner's own network, or add a keyed provider
+  (e.g. Tiingo) — owner decision.
+- M2 (adjusted-price point-in-time instability) mitigated by snapshot pinning
+  and raw+distribution accounting basis; residual risk documented.
+- M5 (universe survivorship-by-choice) unchanged; mitigations unchanged.
+- Empirical canonical-source selection (D1) pending B1 resolution.
 
 ## Exact next action
-**Phase 1:** scaffold `pyproject.toml` (uv, Python 3.12) + src layout + lint/type/test
-wiring, then implement the data acquisition/cache/validation layer with
-dual-source reconciliation, and its unit tests. Do not write signal code yet.
+
+Retry the live provider fetch (scheduled self check-in). On success: fetch
+both providers 1990→2021-12-31, `validate`, `reconcile`, `availability`;
+commit reports; empirically confirm or revise the canonical-source choice;
+then declare Phase 1 complete. If still blocked at next check-in: report B1
+to owner with the two unblocking options. Phase 2 (backtest engine +
+synthetic verification) does not start until Phase 1's exit gate closes.
