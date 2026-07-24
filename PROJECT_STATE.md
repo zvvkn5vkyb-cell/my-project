@@ -83,9 +83,12 @@ complete and green; one live-data blocker outstanding (B1, below).
   serves a JS browser-verification challenge instead of CSV). The live
   11-symbol fetch → validate → reconcile → availability-table run has NOT
   happened; provider agreement is NOT claimed. Details in
-  docs/DATA_SOURCES.md. Retry is scheduled; if the block persists, options
-  are: run fetch from the owner's own network, or add a keyed provider
-  (e.g. Tiingo) — owner decision.
+  docs/DATA_SOURCES.md. Four retries across ~2.5 hours (≈20:35Z, 21:55Z,
+  22:10Z, 23:10Z on 2026-07-24) all failed — the block is persistent, not
+  transient. ESCALATED TO OWNER; awaiting a decision between: (a) run
+  `uv run quantfolio fetch` once from the owner's own network and share the
+  snapshot directory, or (b) provide a free Tiingo API key so a keyed
+  adapter can be added behind the existing provider interface.
 - M2 (adjusted-price point-in-time instability) mitigated by snapshot pinning
   and raw+distribution accounting basis; residual risk documented.
 - M5 (universe survivorship-by-choice) unchanged; mitigations unchanged.
@@ -93,9 +96,9 @@ complete and green; one live-data blocker outstanding (B1, below).
 
 ## Exact next action
 
-Retry the live provider fetch (scheduled self check-in). On success: fetch
-both providers 1990→2021-12-31, `validate`, `reconcile`, `availability`;
-commit reports; empirically confirm or revise the canonical-source choice;
-then declare Phase 1 complete. If still blocked at next check-in: report B1
-to owner with the two unblocking options. Phase 2 (backtest engine +
-synthetic verification) does not start until Phase 1's exit gate closes.
+BLOCKED ON OWNER (B1): choose owner-network fetch or Tiingo key. On
+unblock: fetch both providers 1990→2021-12-31, `validate`, `reconcile`,
+`availability`; commit reports; empirically confirm or revise the
+canonical-source choice; then declare Phase 1 complete. Phase 2 (backtest
+engine + synthetic verification) does not start until Phase 1's exit gate
+closes, unless the owner directs parallel work.
