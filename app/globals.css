@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  /* Warm, craft-adjacent palette. All text/background pairs meet WCAG AA. */
+  --color-cream: #faf6ef;
+  --color-linen: #f1eadd;
+  --color-surface: #ffffff;
+  --color-ink: #2c2318;
+  --color-soft: #5c5142;
+  --color-faint: #8a7c68;
+  --color-clay: #9a3c1e;
+  --color-clay-dark: #7a2e13;
+  --color-clay-tint: #f7e8e0;
+  --color-sage: #47593c;
+  --color-sage-tint: #ecefe4;
+  --color-gold: #7d621d;
+  --color-gold-tint: #f6eed7;
+  --color-sky-tint: #e7eef4;
+  --color-sky-deep: #33566e;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-nunito), system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px rgba(44, 35, 24, 0.06), 0 8px 24px rgba(44, 35, 24, 0.08);
+  --shadow-window: 0 2px 6px rgba(44, 35, 24, 0.08), 0 24px 60px rgba(44, 35, 24, 0.16);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1.125rem; /* 18px base — the audience skews older; no tiny text */
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Strong, always-visible keyboard focus */
+:focus-visible {
+  outline: 3px solid var(--color-clay);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--color-clay-tint);
+}
+
+/* FAQ accordion chevron rotation */
+details[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+details summary {
+  list-style: none;
+}
+details summary::-webkit-details-marker {
+  display: none;
+}
